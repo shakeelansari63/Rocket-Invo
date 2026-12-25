@@ -1,6 +1,6 @@
 # Rocket Invo
 
-A modern, cross-platform **desktop invoicing & billing application** for small businesses. Built with **Electron**, **React**, **TypeScript**, and **Ant Design**.
+A modern, cross-platform **desktop invoicing & billing application** for small businesses. Built with **Wails v3**, **Go**, **React**, **TypeScript**, and **Ant Design**.
 
 ## Features
 
@@ -15,85 +15,128 @@ A modern, cross-platform **desktop invoicing & billing application** for small b
 
 | Layer | Technology |
 |-------|-----------|
-| Desktop Shell | Electron 33 |
+| Desktop Shell | Wails v3 (native webview) |
+| Backend | Go |
 | Frontend | React 19 + TypeScript |
 | UI Library | Ant Design 5 |
 | Build Tool | Vite 6 |
-| Database | SQLite (via sql.js) |
+| Database | SQLite (pure-Go `modernc.org/sqlite`) |
 | Charts | Recharts |
+| Task Runner | go-task (`Taskfile.yaml`) |
 
 ## Project Structure
 
 ```
 rocket-invo/
-├── electron/              # Main process (TypeScript)
-│   ├── main.ts            # Electron window & lifecycle
-│   ├── preload.ts         # Context bridge (IPC API)
-│   ├── ipc-handlers.ts    # IPC handler registration
-│   ├── types.ts           # Shared type definitions
-│   └── database/          # Database layer
-│       ├── connection.ts  # SQLite init, save, close
-│       ├── migrations.ts  # Schema & seed migrations
-│       ├── query.ts       # Helper functions
-│       ├── customer-repo.ts
-│       ├── product-repo.ts
-│       ├── invoice-repo.ts
-│       └── settings-repo.ts
-├── src/                   # Renderer process (React + Vite)
-│   ├── main.tsx           # React entry point
-│   ├── App.tsx            # Root layout with sidebar navigation
-│   ├── App.css            # Global styles
-│   ├── types.ts           # Frontend types & window.api type declarations
-│   └── components/
-│       ├── Dashboard.tsx
-│       ├── Inventory.tsx
-│       ├── Customers.tsx
-│       ├── Invoices.tsx
-│       ├── Reports.tsx
-│       └── Settings.tsx
-├── index.html             # HTML entry point
-├── package.json
-├── tsconfig.json          # Renderer tsconfig
-├── tsconfig.electron.json # Main process tsconfig
-└── vite.config.ts
+├── main.go                    # Wails application setup and window
+├── services.go                # Bound Go services exposed to the frontend
+├── icon.png                   # Runtime app/window icon source
+├── internal/
+│   ├── models/                # Shared types with JSON tags
+│   └── database/              # SQLite connection, migrations and repositories
+│       ├── database.go
+│       ├── migrations.go
+│       ├── product_repo.go
+│       ├── customer_repo.go
+│       ├── invoice_repo.go
+│       ├── settings_repo.go
+│       └── database_test.go
+├── frontend/                  # React + Vite renderer
+│   ├── index.html
+│   ├── package.json
+│   ├── package-lock.json
+│   ├── tsconfig.json
+│   ├── vite.config.ts
+│   ├── public/icon.png        # In-app logo / favicon
+│   ├── dist/                  # Built assets (gitignored; .gitkeep tracked)
+│   ├── bindings/              # Generated Wails TypeScript bindings (gitignored)
+│   └── src/
+│       ├── main.tsx
+│       ├── api.ts             # Adapter from Wails bindings to window.api
+│       ├── App.tsx
+│       ├── types.ts
+│       └── components/
+│           ├── Dashboard.tsx
+│           ├── Inventory.tsx
+│           ├── Customers.tsx
+│           ├── Invoices.tsx
+│           ├── Reports.tsx
+│           └── Settings.tsx
+├── build/                     # Wails metadata and packaging icon source
+│   ├── appicon.png            # Kept in sync with icon.png
+│   └── config.yml
+├── Taskfile.yaml              # go-task build orchestration
+└── .github/workflows/release.yml # Tag-triggered cross-platform release build
 ```
 
 ## Getting Started
 
 ### Prerequisites
 
-- Node.js 20+
-- npm 9+
+- Go 1.26+
+- Node.js 20+ and npm
+- [Wails v3 CLI](https://v3.wails.io/getting-started/installation/)
+- [go-task](https://taskfile.dev/installation/)
+- Native webview development dependencies for your platform
+  - Linux: GTK4 and WebKitGTK 6.0 (`libgtk-4-dev`, `libwebkitgtk-6.0-dev` on Debian/Ubuntu)
 
 ### Development
 
 ```bash
-# Install dependencies
-npm install
+# Install frontend dependencies
+task install
 
-# Build the main process TypeScript
-npm run build:electron
+# Build the frontend bundle (installs dependencies and generates bindings)
+task frontend
 
-# Run in development mode (Vite hot reload + Electron)
-npm run electron:dev
+# Run in development mode (Go hot reload + Vite hot reload)
+task dev
+
+# Regenerate TypeScript bindings after changing Go service methods
+task generate:bindings
+
+# Run Go tests and static analysis
+task test
+task vet
 ```
 
 ### Production Build
 
 ```bash
-# Build and package for current platform
-npm run electron:build
+# Build the native binary into bin/
+task build
+
+# Build and create the platform package into bin/
+task package
+
+# Remove compiled binaries and generated packaging assets
+task clean
 ```
 
-Output will be in the `release/` directory.
+On Linux, the binary is written to `bin/rocket-invo` and the package to `bin/rocket-invo-linux-<arch>.AppImage`. Platform icons and packaging assets (`build/windows`, `build/darwin`, `build/linux`, `build/ios`) are generated from `build/appicon.png` and `build/config.yml` by the tasks and are gitignored. Only `build/appicon.png` and `build/config.yml` are committed.
+
+The app icon is kept in three matching places: root `icon.png` (embedded at runtime), `build/appicon.png` (packaging), and `frontend/public/icon.png` (in-app logo/favicon). Keep them in sync when changing the icon.
 
 ## Database
 
-The app uses **SQLite** via `sql.js` (pure JavaScript/WASM implementation). The database file is stored at:
+The app uses **SQLite** through the pure-Go `modernc.org/sqlite` driver. The database file is stored at:
 
 - **Linux**: `~/.config/rocket-invo/data.db`
 - **macOS**: `~/Library/Application Support/rocket-invo/data.db`
 - **Windows**: `%APPDATA%/rocket-invo/data.db`
+
+Schema migrations and default settings are applied automatically on startup. The schema is compatible with databases created by earlier versions of Rocket Invo.
+
+## Releases
+
+Pushing a version tag (for example `v1.0.0`) triggers `.github/workflows/release.yml`, which builds and attaches:
+
+- Linux AppImage (`rocket-invo-linux-amd64.AppImage`)
+- Windows executable (`rocket-invo-windows-amd64.exe`)
+- macOS Intel app archive (`rocket-invo-macos-amd64.app.zip`)
+- macOS Apple Silicon app archive (`rocket-invo-macos-arm64.app.zip`)
+
+Each asset is published with a `.sha256` checksum. The app version is read from `build/config.yml` (`version: v1.0.0`); `task tag` creates and pushes the matching Git tag.
 
 ## License
 

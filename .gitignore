@@ -1,18 +1,32 @@
+# Ignore system/editor files
 .vscode
 **/.vscode
+.DS_Store
+
+# Python / database files
 *.pyc
 __pycache__
+**/__pycache__
 **/*.db
+
+# Dependencies and generated build outputs
 **/node_modules
-
-
-# Ignore Build and Dist directory
-build/
-dist/
-electron-dist/
-release/
-**/__pycache__/
-
-# Ignore Generated Packages
+.task/
+bin/
+/dist/
+*.syso
 *.tar.gz
 *.zip
+
+# Frontend build output
+frontend/dist/*
+!frontend/dist/.gitkeep
+
+# Generated Wails bindings
+frontend/bindings/
+
+# Generated Wails packaging assets
+build/darwin/
+build/ios/
+build/linux/
+build/windows/
