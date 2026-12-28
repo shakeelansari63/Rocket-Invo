@@ -8,7 +8,7 @@ info:
   description: Rocket Invo - Small Business Billing and Invoicing
   copyright: (c) 2026 Rocket Invo
   comments: Rocket Invo - Small Business Billing and Invoicing
-  version: v1.0.0
+  version: v1.0.1
 
 # Dev mode configuration
 dev_mode:
