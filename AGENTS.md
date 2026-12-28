@@ -2,7 +2,7 @@
 
 ## Overview
 
-Rocket Invo is a cross-platform desktop invoicing application for small businesses. It uses **Wails v3** (`v3.0.0-beta.34`) for the native desktop shell, **Go** for the backend/database, and **React + TypeScript + Ant Design** for the UI, with SQLite (`modernc.org/sqlite`) for persistence.
+Rocket Invo is a cross-platform desktop invoicing application for small businesses. It uses **Wails v3** (`v3.2.0`) for the native desktop shell, **Go** for the backend/database, and **React + TypeScript + Ant Design** for the UI, with SQLite (`modernc.org/sqlite`) for persistence.
 
 ## Architecture
 
@@ -131,7 +131,7 @@ All methods are exported on service structs and exposed as Promises through gene
 ## Prerequisites
 
 - Go 1.27+
-- [Wails v3 CLI](https://v3.wails.io/getting-started/installation/) `v3.0.0-beta.34`
+- [Wails v3 CLI](https://v3.wails.io/getting-started/installation/) `v3.2.0`
 - Node.js 20+ and npm
 - [go-task](https://taskfile.dev/installation/)
 - Linux: GTK4 + WebKitGTK 6.0 dev packages (`libgtk-4-dev`, `libwebkitgtk-6.0-dev` on Debian/Ubuntu)
