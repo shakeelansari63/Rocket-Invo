@@ -3,6 +3,7 @@ import {
   DashboardService,
   InvoiceService,
   ProductService,
+  ServiceService,
   SettingsService,
 } from '../bindings/rocket-invo'
 import type {
@@ -11,6 +12,7 @@ import type {
   Invoice,
   Product,
   ReportData,
+  Service,
   Settings,
 } from './types'
 
@@ -25,6 +27,7 @@ const api: Window['api'] = {
     const stats = await DashboardService.GetDashboardStats()
     return {
       totalProducts: stats.totalProducts,
+      totalServices: stats.totalServices,
       totalInvoices: stats.totalInvoices,
       lowStockCount: stats.lowStockCount,
       recentInvoices: list(stats.recentInvoices) as unknown as Invoice[],
@@ -75,6 +78,27 @@ const api: Window['api'] = {
     },
     async getLowStock(): Promise<Product[]> {
       return list(await ProductService.GetLowStock()) as unknown as Product[]
+    },
+  },
+
+  services: {
+    async getAll(): Promise<Service[]> {
+      return list(await ServiceService.GetAll()) as unknown as Service[]
+    },
+    async getById(id: number): Promise<Service> {
+      return (await ServiceService.GetByID(id)) as unknown as Service
+    },
+    async create(data): Promise<number> {
+      return ServiceService.Create(data)
+    },
+    async update(data): Promise<void> {
+      await ServiceService.Update(data)
+    },
+    async delete(id: number): Promise<void> {
+      await ServiceService.Delete(id)
+    },
+    async search(query: string): Promise<Service[]> {
+      return list(await ServiceService.Search(query)) as unknown as Service[]
     },
   },
 

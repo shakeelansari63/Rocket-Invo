@@ -4,6 +4,7 @@ import {
   ShoppingOutlined,
   FileTextOutlined,
   WarningOutlined,
+  ToolOutlined,
 } from '@ant-design/icons'
 import dayjs from 'dayjs'
 import { DashboardStats, Invoice } from '../types'
@@ -60,7 +61,7 @@ const Dashboard: React.FC = () => {
     <div>
       <h2 style={{ marginBottom: 24 }}>Dashboard</h2>
       <Row gutter={[16, 16]}>
-        <Col xs={24} sm={8}>
+        <Col xs={24} sm={6}>
           <Card>
             <Statistic
               title="Total Products"
@@ -69,7 +70,16 @@ const Dashboard: React.FC = () => {
             />
           </Card>
         </Col>
-        <Col xs={24} sm={8}>
+        <Col xs={24} sm={6}>
+          <Card>
+            <Statistic
+              title="Total Services"
+              value={stats.totalServices}
+              prefix={<ToolOutlined style={{ color: '#722ed1' }} />}
+            />
+          </Card>
+        </Col>
+        <Col xs={24} sm={6}>
           <Card>
             <Statistic
               title="Total Invoices"
@@ -78,7 +88,7 @@ const Dashboard: React.FC = () => {
             />
           </Card>
         </Col>
-        <Col xs={24} sm={8}>
+        <Col xs={24} sm={6}>
           <Card>
             <Statistic
               title="Low Stock Alerts"

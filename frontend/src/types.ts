@@ -8,6 +8,8 @@ import type {
   Product as ProductModel,
   ProductInput as ProductInputModel,
   ReportData as ReportDataModel,
+  Service as ServiceModel,
+  ServiceInput as ServiceInputModel,
 } from '../bindings/rocket-invo/internal/models'
 
 export type InvoiceStatus = 'unpaid' | 'paid' | 'cancelled'
@@ -19,7 +21,19 @@ export type Product = Omit<ProductModel, 'type'> & {
 export type Customer = CustomerModel
 export type CustomerInput = CustomerInputModel
 
-export type InvoiceItem = InvoiceItemModel
+export type ServiceType = 'time_based' | 'completion'
+
+export type Service = Omit<ServiceModel, 'type'> & {
+  type: ServiceType
+}
+
+export type ServiceInput = ServiceInputModel
+
+export type InvoiceItemType = 'product' | 'service'
+
+export type InvoiceItem = Omit<InvoiceItemModel, 'item_type'> & {
+  item_type: InvoiceItemType
+}
 export type InvoiceItemInput = InvoiceItemInputModel
 
 export type Invoice = Omit<InvoiceModel, 'status' | 'items'> & {
@@ -33,6 +47,7 @@ export type ProductInput = ProductInputModel
 
 export interface DashboardStats {
   totalProducts: number
+  totalServices: number
   totalInvoices: number
   lowStockCount: number
   recentInvoices: Invoice[]
@@ -72,6 +87,14 @@ declare global {
         delete: (id: number) => Promise<void>
         search: (query: string) => Promise<Product[]>
         getLowStock: () => Promise<Product[]>
+      }
+      services: {
+        getAll: () => Promise<Service[]>
+        getById: (id: number) => Promise<Service>
+        create: (data: ServiceInput) => Promise<number>
+        update: (data: Service) => Promise<void>
+        delete: (id: number) => Promise<void>
+        search: (query: string) => Promise<Service[]>
       }
       invoices: {
         getAll: () => Promise<Invoice[]>

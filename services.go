@@ -9,12 +9,14 @@ import (
 
 type DashboardService struct {
 	products *database.ProductRepo
+	services *database.ServiceRepo
 	invoices *database.InvoiceRepo
 }
 
 func NewDashboardService(db *sql.DB) *DashboardService {
 	return &DashboardService{
 		products: database.NewProductRepo(db),
+		services: database.NewServiceRepo(db),
 		invoices: database.NewInvoiceRepo(db),
 	}
 }
@@ -25,6 +27,10 @@ func (s *DashboardService) GetDashboardStats() (models.DashboardStats, error) {
 		return models.DashboardStats{}, err
 	}
 	invoices, err := s.invoices.GetAll()
+	if err != nil {
+		return models.DashboardStats{}, err
+	}
+	services, err := s.services.GetAll()
 	if err != nil {
 		return models.DashboardStats{}, err
 	}
@@ -39,6 +45,7 @@ func (s *DashboardService) GetDashboardStats() (models.DashboardStats, error) {
 
 	return models.DashboardStats{
 		TotalProducts:    len(products),
+		TotalServices:    len(services),
 		TotalInvoices:    len(invoices),
 		LowStockCount:    len(lowStock),
 		RecentInvoices:   recentInvoices,
@@ -140,6 +147,38 @@ func (s *ProductService) Search(query string) ([]models.Product, error) {
 
 func (s *ProductService) GetLowStock() ([]models.Product, error) {
 	return s.repo.GetLowStock()
+}
+
+type ServiceService struct {
+	repo *database.ServiceRepo
+}
+
+func NewServiceService(db *sql.DB) *ServiceService {
+	return &ServiceService{repo: database.NewServiceRepo(db)}
+}
+
+func (s *ServiceService) GetAll() ([]models.Service, error) {
+	return s.repo.GetAll()
+}
+
+func (s *ServiceService) GetByID(id int64) (models.Service, error) {
+	return s.repo.GetByID(id)
+}
+
+func (s *ServiceService) Create(data models.ServiceInput) (int64, error) {
+	return s.repo.Create(data)
+}
+
+func (s *ServiceService) Update(data models.Service) error {
+	return s.repo.Update(data)
+}
+
+func (s *ServiceService) Delete(id int64) error {
+	return s.repo.Delete(id)
+}
+
+func (s *ServiceService) Search(query string) ([]models.Service, error) {
+	return s.repo.Search(query)
 }
 
 type InvoiceService struct {

@@ -7,9 +7,11 @@ import {
   FileTextOutlined,
   BarChartOutlined,
   SettingOutlined,
+  ToolOutlined,
 } from '@ant-design/icons'
 import Dashboard from './components/Dashboard'
 import Inventory from './components/Inventory'
+import Services from './components/Services'
 import Customers from './components/Customers'
 import Invoices from './components/Invoices'
 import Reports from './components/Reports'
@@ -21,6 +23,7 @@ const { Text } = Typography
 const menuItems = [
   { key: 'dashboard', icon: <DashboardOutlined />, label: 'Dashboard' },
   { key: 'inventory', icon: <AppstoreOutlined />, label: 'Inventory' },
+  { key: 'services', icon: <ToolOutlined />, label: 'Services' },
   { key: 'customers', icon: <TeamOutlined />, label: 'Customers' },
   { key: 'invoices', icon: <FileTextOutlined />, label: 'Invoices' },
   { key: 'reports', icon: <BarChartOutlined />, label: 'Reports' },
@@ -34,6 +37,7 @@ const App: React.FC = () => {
     switch (activeKey) {
       case 'dashboard': return <Dashboard />
       case 'inventory': return <Inventory />
+      case 'services': return <Services />
       case 'customers': return <Customers />
       case 'invoices': return <Invoices />
       case 'reports': return <Reports />

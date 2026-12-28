@@ -37,6 +37,7 @@ func main() {
 			application.NewService(NewDashboardService(db)),
 			application.NewService(NewCustomerService(db)),
 			application.NewService(NewProductService(db)),
+			application.NewService(NewServiceService(db)),
 			application.NewService(NewInvoiceService(db)),
 			application.NewService(NewSettingsService(db)),
 		},

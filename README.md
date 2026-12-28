@@ -4,10 +4,11 @@ A modern, cross-platform **desktop invoicing & billing application** for small b
 
 ## Features
 
-- **Dashboard** — Quick overview with stats (total products, invoices, low stock alerts) and recent activity
+- **Dashboard** — Quick overview with stats (total products, services, invoices, low stock alerts) and recent activity
 - **Inventory Management** — Add/edit/delete products with support for sellable and rentable items, search by name/SKU/category, low stock tracking
+- **Services Management** — Add/edit/delete services with hourly/daily rates or a fixed completion price, search by name/description/category
 - **Customer Management** — Full CRUD for customers with name, phone, email, and address
-- **Invoicing** — Create invoices with line items from inventory, auto-generated invoice numbers, tax & discount calculation, rental period support (hourly/daily/monthly), mark as paid
+- **Invoicing** — Create invoices with mixed product and service line items, auto-generated invoice numbers, tax & discount calculation, rental/duration period support (hourly/daily/monthly for products, hourly/daily for services), mark as paid
 - **Reports** — Sales summary (total invoices, paid vs unpaid) and inventory summary (total units, inventory value)
 - **Settings** — Business profile (name, address, phone, email), tax rate, currency symbol, invoice prefix
 
@@ -37,6 +38,7 @@ rocket-invo/
 │       ├── database.go
 │       ├── migrations.go
 │       ├── product_repo.go
+│       ├── service_repo.go
 │       ├── customer_repo.go
 │       ├── invoice_repo.go
 │       ├── settings_repo.go
@@ -58,6 +60,7 @@ rocket-invo/
 │       └── components/
 │           ├── Dashboard.tsx
 │           ├── Inventory.tsx
+│           ├── Services.tsx
 │           ├── Customers.tsx
 │           ├── Invoices.tsx
 │           ├── Reports.tsx

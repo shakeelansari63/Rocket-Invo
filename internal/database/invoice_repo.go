@@ -12,8 +12,9 @@ const invoiceColumns = `i.id, i.invoice_no, i.customer_id, COALESCE(c.name, ''),
 	COALESCE(CAST(i.date AS TEXT), ''), i.subtotal, i.tax_rate, i.tax_amount, i.discount,
 	i.total, COALESCE(i.notes, ''), i.status, COALESCE(CAST(i.created_at AS TEXT), '')`
 
-const invoiceItemColumns = `id, invoice_id, product_id, product_name, quantity,
-	unit_price, total, COALESCE(rental_period, '')`
+const invoiceItemColumns = `id, invoice_id, product_id, COALESCE(product_name, ''),
+	service_id, COALESCE(service_name, ''), COALESCE(item_type, 'product'),
+	quantity, unit_price, total, COALESCE(rental_period, '')`
 
 type rowQuerier interface {
 	QueryRow(query string, args ...any) *sql.Row
@@ -46,6 +47,7 @@ func scanInvoiceItem(s scanner) (models.InvoiceItem, error) {
 	var item models.InvoiceItem
 	err := s.Scan(
 		&item.ID, &item.InvoiceID, &item.ProductID, &item.ProductName,
+		&item.ServiceID, &item.ServiceName, &item.ItemType,
 		&item.Quantity, &item.UnitPrice, &item.Total, &item.RentalPeriod,
 	)
 	return item, err
@@ -167,17 +169,28 @@ func (r *InvoiceRepo) Create(data models.InvoiceInput) (int64, error) {
 	}
 
 	for _, item := range data.Items {
+		itemType := item.ItemType
+		if itemType == "" {
+			if item.ServiceID != nil {
+				itemType = "service"
+			} else {
+				itemType = "product"
+			}
+		}
+
 		if _, err := tx.Exec(
-			`INSERT INTO invoice_items (invoice_id, product_id, product_name, quantity, unit_price, total, rental_period)
-			 VALUES (?, ?, ?, ?, ?, ?, ?)`,
-			invoiceID, nullableInt64(item.ProductID), item.ProductName, item.Quantity,
-			item.UnitPrice, item.Total, item.RentalPeriod,
+			`INSERT INTO invoice_items (invoice_id, product_id, product_name, service_id, service_name, item_type, quantity, unit_price, total, rental_period)
+			 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			invoiceID, nullableInt64(item.ProductID), item.ProductName,
+			nullableInt64(item.ServiceID), item.ServiceName, itemType,
+			item.Quantity, item.UnitPrice, item.Total, item.RentalPeriod,
 		); err != nil {
 			return 0, fmt.Errorf("create invoice item: %w", err)
 		}
 
-		// Sellable items (no rental period) deduct stock. Rentable items keep stock intact.
-		if item.ProductID != nil && item.RentalPeriod == "" {
+		// Sellable product items (no rental period) deduct stock. Rentable
+		// products and services keep stock intact.
+		if itemType == "product" && item.ProductID != nil && item.RentalPeriod == "" {
 			if _, err := tx.Exec(
 				`UPDATE products SET stock_qty = stock_qty - ? WHERE id = ?`,
 				item.Quantity, *item.ProductID,

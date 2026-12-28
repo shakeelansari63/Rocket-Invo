@@ -35,6 +35,29 @@ type ProductInput struct {
 	Supplier      string  `json:"supplier"`
 }
 
+type Service struct {
+	ID              int64   `json:"id"`
+	Name            string  `json:"name"`
+	Description     string  `json:"description"`
+	Type            string  `json:"type"`
+	HourlyRate      float64 `json:"hourly_rate"`
+	DailyRate       float64 `json:"daily_rate"`
+	CompletionPrice float64 `json:"completion_price"`
+	Category        string  `json:"category"`
+	CreatedAt       string  `json:"created_at"`
+	UpdatedAt       string  `json:"updated_at"`
+}
+
+type ServiceInput struct {
+	Name            string  `json:"name"`
+	Description     string  `json:"description"`
+	Type            string  `json:"type"`
+	HourlyRate      float64 `json:"hourly_rate"`
+	DailyRate       float64 `json:"daily_rate"`
+	CompletionPrice float64 `json:"completion_price"`
+	Category        string  `json:"category"`
+}
+
 type Customer struct {
 	ID        int64  `json:"id"`
 	Name      string `json:"name"`
@@ -56,6 +79,9 @@ type InvoiceItem struct {
 	InvoiceID    int64   `json:"invoice_id"`
 	ProductID    *int64  `json:"product_id"`
 	ProductName  string  `json:"product_name"`
+	ServiceID    *int64  `json:"service_id"`
+	ServiceName  string  `json:"service_name"`
+	ItemType     string  `json:"item_type"`
 	Quantity     int     `json:"quantity"`
 	UnitPrice    float64 `json:"unit_price"`
 	Total        float64 `json:"total"`
@@ -65,6 +91,9 @@ type InvoiceItem struct {
 type InvoiceItemInput struct {
 	ProductID    *int64  `json:"product_id"`
 	ProductName  string  `json:"product_name"`
+	ServiceID    *int64  `json:"service_id"`
+	ServiceName  string  `json:"service_name"`
+	ItemType     string  `json:"item_type"`
 	Quantity     int     `json:"quantity"`
 	UnitPrice    float64 `json:"unit_price"`
 	Total        float64 `json:"total"`
@@ -102,6 +131,7 @@ type InvoiceInput struct {
 
 type DashboardStats struct {
 	TotalProducts    int       `json:"totalProducts"`
+	TotalServices    int       `json:"totalServices"`
 	TotalInvoices    int       `json:"totalInvoices"`
 	LowStockCount    int       `json:"lowStockCount"`
 	RecentInvoices   []Invoice `json:"recentInvoices"`

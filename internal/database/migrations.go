@@ -60,6 +60,21 @@ var migrations = []string{
 		key TEXT PRIMARY KEY,
 		value TEXT
 	)`,
+	`CREATE TABLE IF NOT EXISTS services (
+		id INTEGER PRIMARY KEY AUTOINCREMENT,
+		name TEXT NOT NULL,
+		description TEXT,
+		type TEXT NOT NULL DEFAULT 'time_based',
+		hourly_rate REAL NOT NULL DEFAULT 0,
+		daily_rate REAL NOT NULL DEFAULT 0,
+		completion_price REAL NOT NULL DEFAULT 0,
+		category TEXT,
+		created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+		updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+	)`,
+	`ALTER TABLE invoice_items ADD COLUMN service_id INTEGER REFERENCES services(id)`,
+	`ALTER TABLE invoice_items ADD COLUMN service_name TEXT`,
+	`ALTER TABLE invoice_items ADD COLUMN item_type TEXT NOT NULL DEFAULT 'product'`,
 }
 
 var seedSettings = [][2]string{

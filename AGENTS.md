@@ -55,11 +55,17 @@ Repository Layer → SQLite (modernc.org/sqlite)
 
 ## Database Schema
 
-Tables: `schema_version`, `products`, `customers`, `invoices`, `invoice_items`, `settings`
+Tables: `schema_version`, `products`, `services`, `customers`, `invoices`, `invoice_items`, `settings`
 
 Products support two types:
 - **sellable** — has price/cost, deducts stock on invoice
 - **rentable** — has hourly/daily/monthly rates, no stock deduction
+
+Services support two billing types:
+- **time_based** — has hourly/daily rates, charged by the selected duration
+- **completion** — has a fixed completion price, charged per completion
+
+Invoice items support mixed products and services (`item_type` is `product` or `service`), with nullable `product_id` and `service_id` references. Item names are snapshotted onto the invoice item so historical invoices survive product/service changes or deletion.
 
 Invoices have three statuses: `unpaid`, `paid`, `cancelled`
 
@@ -70,7 +76,7 @@ SQLite connection uses `database/sql` + `modernc.org/sqlite` (pure Go). A single
 All methods are exported on service structs and exposed as Promises through generated Wails bindings. Query methods return `(value, error)`; mutation methods (`Update`, `Delete`, `Set`, `UpdateStatus`) return `error`. Any new service must be registered in `main.go` under `application.Options.Services`, then bindings regenerated with `task generate:bindings`.
 
 ### DashboardService
-- `GetDashboardStats()` → `{ totalProducts, totalInvoices, lowStockCount, recentInvoices, lowStockProducts }`
+- `GetDashboardStats()` → `{ totalProducts, totalServices, totalInvoices, lowStockCount, recentInvoices, lowStockProducts }`
 - `GetReport()` → `{ salesSummary, inventorySummary }`
 
 ### CustomerService
@@ -78,6 +84,9 @@ All methods are exported on service structs and exposed as Promises through gene
 
 ### ProductService
 - `GetAll()`, `GetByID(id)`, `Create(data)`, `Update(data)`, `Delete(id)`, `Search(query)`, `GetLowStock()`
+
+### ServiceService
+- `GetAll()`, `GetByID(id)`, `Create(data)`, `Update(data)`, `Delete(id)`, `Search(query)`
 
 ### InvoiceService
 - `GetAll()`, `GetByID(id)`, `Create(data)`, `UpdateStatus(id, status)`, `Delete(id)`

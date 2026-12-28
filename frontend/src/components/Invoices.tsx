@@ -7,7 +7,20 @@ import {
   PlusOutlined, EyeOutlined, DeleteOutlined,
 } from '@ant-design/icons'
 import dayjs from 'dayjs'
-import { Invoice, InvoiceItem, Customer, Product } from '../types'
+import { Invoice, InvoiceItem, InvoiceItemType, Customer, Product, Service } from '../types'
+
+interface LineItem {
+  key: number
+  item_type: InvoiceItemType
+  product_id: number | null
+  product_name: string
+  service_id: number | null
+  service_name: string
+  quantity: number
+  unit_price: number
+  total: number
+  rental_period: string
+}
 
 const Invoices: React.FC = () => {
   const [invoices, setInvoices] = useState<Invoice[]>([])
@@ -17,9 +30,11 @@ const Invoices: React.FC = () => {
   const [newInvoiceOpen, setNewInvoiceOpen] = useState(false)
   const [customers, setCustomers] = useState<Customer[]>([])
   const [products, setProducts] = useState<Product[]>([])
-  const [lineItems, setLineItems] = useState<any[]>([])
+  const [services, setServices] = useState<Service[]>([])
+  const [lineItems, setLineItems] = useState<LineItem[]>([])
   const [form] = Form.useForm()
   const [itemForm] = Form.useForm()
+  const selectedCatalogItem = Form.useWatch('catalog_item', itemForm) as string | undefined
 
   const loadInvoices = () => {
     setLoading(true)
@@ -31,18 +46,21 @@ const Invoices: React.FC = () => {
 
   useEffect(() => { loadInvoices() }, [])
 
-  const loadCustomersAndProducts = async () => {
-    const [c, p] = await Promise.all([
+  const loadInvoiceOptions = async () => {
+    const [c, p, s] = await Promise.all([
       window.api.customers.getAll(),
       window.api.products.getAll(),
+      window.api.services.getAll(),
     ])
     setCustomers(c)
     setProducts(p)
+    setServices(s)
   }
 
   const openNewInvoice = () => {
-    loadCustomersAndProducts()
+    loadInvoiceOptions()
     form.resetFields()
+    itemForm.resetFields()
     form.setFieldValue('date', dayjs())
     form.setFieldValue('tax_rate', 10)
     form.setFieldValue('discount', 0)
@@ -69,34 +87,104 @@ const Invoices: React.FC = () => {
     loadInvoices()
   }
 
+  const selectedParts = (selectedCatalogItem ?? '').split(':')
+  const selectedKind = selectedParts[0]
+  const selectedId = selectedParts[1] ? Number(selectedParts[1]) : NaN
+  const selectedProduct = selectedKind === 'product'
+    ? products.find((p) => p.id === selectedId)
+    : undefined
+  const selectedService = selectedKind === 'service'
+    ? services.find((s) => s.id === selectedId)
+    : undefined
+
+  const periodOptions: string[] = selectedProduct?.type === 'rentable'
+    ? ['Hourly', 'Daily', 'Monthly']
+    : selectedService?.type === 'time_based'
+      ? ['Hourly', 'Daily']
+      : []
+
+  const catalogOptions = [
+    {
+      label: 'Products',
+      options: products.map((p) => ({
+        value: `product:${p.id}`,
+        label: p.type === 'sellable'
+          ? `${p.name} (Product - ₹${p.price.toFixed(2)}) [Stock: ${p.stock_qty}]`
+          : `${p.name} (Rentable product) [Stock: ${p.stock_qty}]`,
+      })),
+    },
+    {
+      label: 'Services',
+      options: services.map((s) => ({
+        value: `service:${s.id}`,
+        label: s.type === 'time_based'
+          ? `${s.name} (Service - H:₹${s.hourly_rate.toFixed(2)} / D:₹${s.daily_rate.toFixed(2)})`
+          : `${s.name} (Service - Completion ₹${s.completion_price.toFixed(2)})`,
+      })),
+    },
+  ]
+
   const addLineItem = () => {
     itemForm.validateFields().then((values) => {
-      const product = products.find((p) => p.id === values.product_id)
-      if (!product) return
+      const quantity = Number(values.quantity) || 1
+      const raw = String(values.catalog_item)
+      const [kind, rawId] = raw.split(':')
+      const id = Number(rawId)
 
-      let unitPrice = product.price
-      let rentalPeriod = ''
+      if (kind === 'product') {
+        const product = products.find((p) => p.id === id)
+        if (!product) return
 
-      if (product.type === 'rentable') {
-        rentalPeriod = values.rental_period || 'Daily'
-        unitPrice = rentalPeriod === 'Hourly'
-          ? product.rental_hourly
-          : rentalPeriod === 'Daily'
-            ? product.rental_daily
-            : product.rental_monthly
+        let unitPrice = product.price
+        let rentalPeriod = ''
+
+        if (product.type === 'rentable') {
+          rentalPeriod = values.rental_period || 'Daily'
+          unitPrice = rentalPeriod === 'Hourly'
+            ? product.rental_hourly
+            : rentalPeriod === 'Daily'
+              ? product.rental_daily
+              : product.rental_monthly
+        }
+
+        setLineItems([...lineItems, {
+          key: Date.now(),
+          item_type: 'product',
+          product_id: product.id,
+          product_name: product.name,
+          service_id: null,
+          service_name: '',
+          quantity,
+          unit_price: unitPrice,
+          total: unitPrice * quantity,
+          rental_period: rentalPeriod,
+        }])
+      } else if (kind === 'service') {
+        const service = services.find((s) => s.id === id)
+        if (!service) return
+
+        let unitPrice = service.completion_price
+        let rentalPeriod = ''
+
+        if (service.type === 'time_based') {
+          rentalPeriod = values.rental_period || 'Hourly'
+          unitPrice = rentalPeriod === 'Daily' ? service.daily_rate : service.hourly_rate
+        }
+
+        setLineItems([...lineItems, {
+          key: Date.now(),
+          item_type: 'service',
+          product_id: null,
+          product_name: '',
+          service_id: service.id,
+          service_name: service.name,
+          quantity,
+          unit_price: unitPrice,
+          total: unitPrice * quantity,
+          rental_period: rentalPeriod,
+        }])
       }
 
-      const total = unitPrice * values.quantity
-
-      setLineItems([...lineItems, {
-        key: Date.now(),
-        product_id: product.id,
-        product_name: product.name,
-        quantity: values.quantity,
-        unit_price: unitPrice,
-        total,
-        rental_period: rentalPeriod,
-      }])
       itemForm.resetFields()
     })
   }
@@ -135,6 +223,9 @@ const Invoices: React.FC = () => {
       items: lineItems.map((li) => ({
         product_id: li.product_id,
         product_name: li.product_name,
+        service_id: li.service_id,
+        service_name: li.service_name,
+        item_type: li.item_type,
         quantity: li.quantity,
         unit_price: li.unit_price,
         total: li.total,
@@ -172,7 +263,7 @@ const Invoices: React.FC = () => {
     },
     {
       title: 'Actions', key: 'actions',
-      render: (_: any, r: Invoice) => (
+      render: (_: unknown, r: Invoice) => (
         <Space>
           <Button type="link" icon={<EyeOutlined />} onClick={() => openDetail(r.id)}>View</Button>
           <Popconfirm title="Delete this invoice?" onConfirm={() => handleDelete(r.id)}>
@@ -182,6 +273,9 @@ const Invoices: React.FC = () => {
       ),
     },
   ]
+
+  const itemName = (item: InvoiceItem) =>
+    item.item_type === 'service' ? item.service_name : item.product_name
 
   return (
     <div>
@@ -224,14 +318,25 @@ const Invoices: React.FC = () => {
             <Table
               dataSource={selectedInvoice.items}
               columns={[
-                { title: 'Product', dataIndex: 'product_name', key: 'product_name' },
+                {
+                  title: 'Item',
+                  key: 'item',
+                  render: (_: unknown, r: InvoiceItem) => (
+                    <Space size={4}>
+                      <Tag color={r.item_type === 'service' ? 'purple' : 'blue'}>
+                        {r.item_type === 'service' ? 'Service' : 'Product'}
+                      </Tag>
+                      <span>{itemName(r)}</span>
+                    </Space>
+                  ),
+                },
                 { title: 'Qty', dataIndex: 'quantity', key: 'quantity' },
                 {
                   title: 'Rate', dataIndex: 'unit_price', key: 'unit_price',
                   render: (v: number) => `₹${v.toFixed(2)}`,
                 },
                 {
-                  title: 'Rental Period', dataIndex: 'rental_period', key: 'rental_period',
+                  title: 'Period', dataIndex: 'rental_period', key: 'rental_period',
                   render: (v: string) => v || '-',
                 },
                 {
@@ -262,7 +367,7 @@ const Invoices: React.FC = () => {
         onOk={handleSaveInvoice}
         onCancel={() => setNewInvoiceOpen(false)}
         okText="Create Invoice"
-        width={700}
+        width={760}
       >
         <Form form={form} layout="vertical">
           <Space style={{ width: '100%' }} size="large">
@@ -285,41 +390,53 @@ const Invoices: React.FC = () => {
         <Divider>Line Items</Divider>
 
         <Form form={itemForm} layout="inline" style={{ marginBottom: 12 }}>
-          <Form.Item name="product_id" rules={[{ required: true, message: 'Select product' }]}>
-            <Select placeholder="Select product" style={{ width: 250 }} showSearch filterOption={(input, option) =>
-              (option?.children as unknown as string)?.toLowerCase()?.includes(input.toLowerCase())
-            }>
-              {products.map((p) => (
-                <Select.Option key={p.id} value={p.id}>
-                  {p.name} {p.type === 'sellable' ? `(₹${p.price})` : '(Rentable)'} [Stock: {p.stock_qty}]
-                </Select.Option>
-              ))}
-            </Select>
+          <Form.Item name="catalog_item" rules={[{ required: true, message: 'Select product or service' }]}>
+            <Select
+              placeholder="Select product or service"
+              style={{ width: 340 }}
+              showSearch
+              optionFilterProp="label"
+              options={catalogOptions}
+              onChange={() => itemForm.setFieldValue('rental_period', undefined)}
+            />
           </Form.Item>
-          <Form.Item name="quantity" rules={[{ required: true, message: 'Qty' }]}>
+          <Form.Item name="quantity" initialValue={1} rules={[{ required: true, message: 'Qty' }]}>
             <InputNumber min={1} placeholder="Qty" />
           </Form.Item>
-          <Form.Item name="rental_period" label="Period">
-            <Select placeholder="Period" style={{ width: 120 }} allowClear>
-              <Select.Option value="Hourly">Hourly</Select.Option>
-              <Select.Option value="Daily">Daily</Select.Option>
-              <Select.Option value="Monthly">Monthly</Select.Option>
-            </Select>
-          </Form.Item>
+          {periodOptions.length > 0 && (
+            <Form.Item name="rental_period" label="Period">
+              <Select placeholder="Period" style={{ width: 120 }} allowClear>
+                {periodOptions.map((period) => (
+                  <Select.Option key={period} value={period}>{period}</Select.Option>
+                ))}
+              </Select>
+            </Form.Item>
+          )}
           <Button type="dashed" onClick={addLineItem}>+ Add</Button>
         </Form>
 
         <Table
           dataSource={lineItems}
           columns={[
-            { title: 'Product', dataIndex: 'product_name', key: 'product_name' },
+            {
+              title: 'Item',
+              key: 'item',
+              render: (_: unknown, r: LineItem) => (
+                <Space size={4}>
+                  <Tag color={r.item_type === 'service' ? 'purple' : 'blue'}>
+                    {r.item_type === 'service' ? 'Service' : 'Product'}
+                  </Tag>
+                  <span>{r.item_type === 'service' ? r.service_name : r.product_name}</span>
+                </Space>
+              ),
+            },
             { title: 'Qty', dataIndex: 'quantity', key: 'quantity' },
             { title: 'Rate', dataIndex: 'unit_price', key: 'unit_price', render: (v: number) => `₹${v.toFixed(2)}` },
             { title: 'Period', dataIndex: 'rental_period', key: 'rental_period', render: (v: string) => v || '-' },
             { title: 'Total', dataIndex: 'total', key: 'total', render: (v: number) => `₹${v.toFixed(2)}` },
             {
               title: '', key: 'action',
-              render: (_: any, r: any) => (
+              render: (_: unknown, r: LineItem) => (
                 <Button type="link" danger size="small" onClick={() => removeLineItem(r.key)}>Remove</Button>
               ),
             },
