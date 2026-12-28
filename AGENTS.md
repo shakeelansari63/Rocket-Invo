@@ -130,7 +130,7 @@ All methods are exported on service structs and exposed as Promises through gene
 
 ## Prerequisites
 
-- Go 1.26+
+- Go 1.27+
 - [Wails v3 CLI](https://v3.wails.io/getting-started/installation/) `v3.0.0-beta.34`
 - Node.js 20+ and npm
 - [go-task](https://taskfile.dev/installation/)

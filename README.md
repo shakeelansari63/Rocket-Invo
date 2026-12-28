@@ -76,7 +76,7 @@ rocket-invo/
 
 ### Prerequisites
 
-- Go 1.26+
+- Go 1.27+
 - Node.js 20+ and npm
 - [Wails v3 CLI](https://v3.wails.io/getting-started/installation/)
 - [go-task](https://taskfile.dev/installation/)
